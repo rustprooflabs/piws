@@ -20,8 +20,7 @@
        'libpq-dev',
        'python3-dev',
        'iotop',
-       'ufw',
-       'policykit-1'
+       'ufw'
        ]
     state: present
     update_cache: yes
