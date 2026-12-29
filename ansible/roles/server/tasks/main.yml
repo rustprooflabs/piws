@@ -19,6 +19,7 @@
        'python3-psycopg2',
        'libpq-dev',
        'python3-dev',
+       'python3-debian',
        'iotop',
        'ufw'
        ]
