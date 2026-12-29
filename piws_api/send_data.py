@@ -1,3 +1,4 @@
+"""DEPRECATED module!"""
 import sys
 import time
 import requests

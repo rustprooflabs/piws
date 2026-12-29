@@ -9,6 +9,6 @@
     - postgresql_server
     - sqitch
     - piws
-    - piws_api
+    # - piws_api
 
 ...
