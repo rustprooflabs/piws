@@ -1,6 +1,6 @@
 ---
 
-pg_version: 14
+pg_version: 19
 
 pg_wal_level: minimal
 pg_max_wal_senders: 0

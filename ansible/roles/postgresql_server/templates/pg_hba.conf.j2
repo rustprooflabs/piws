@@ -4,6 +4,6 @@
 
 # TYPE  DATABASE        USER            ADDRESS                 METHOD
 local   all     postgres                peer
-local   all     all  md5
-hostssl replication     replicator      all            md5
-hostssl    all     all             all md5
+local   all     all  scram-sha-256
+hostssl replication     replicator      all            scram-sha-256
+hostssl    all     all             all scram-sha-256

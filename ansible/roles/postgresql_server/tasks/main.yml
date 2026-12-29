@@ -1,6 +1,5 @@
 ---
 
-
 - name: "Install PostgreSQL {{ pg_version }} packages"
   apt:
     package:
@@ -34,8 +33,5 @@
     mode: 0640
   notify:
     - Restart PostgreSQL
-
-
-
 
 ...
