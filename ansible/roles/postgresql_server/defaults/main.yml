@@ -1,10 +1,9 @@
 ---
 
-pg_version: 11
+pg_version: 19
 
 pg_wal_level: minimal
 pg_max_wal_senders: 0
-pg_wal_keep_segments: 8
 pg_hot_standby: off
 
 pg_checkpoint_timeout: 60min
@@ -12,5 +11,29 @@ pg_checkpoint_completion_target: 0.9
 pg_max_wal_size: 512MB
 pg_min_wal_size: 80MB
 pg_shared_buffers: 50MB
+
+pg_port: 5432
+pg_max_connections: 20
+
+pg_summarize_wal: off
+
+pg_log_checkpoints: on
+pg_log_connections: all
+pg_log_disconnections: on
+pg_log_duration: on
+
+pg_log_statement: none
+pg_log_temp_files: 0
+pg_log_lock_waits: on
+
+pg_track_wal_io_timing: on
+pg_compute_query_id: on
+
+pg_track_io_timing: on
+pg_track_functions: all
+
+pg_track_cost_delay_timing: on
+
+pg_shared_preload_libraries: 'pg_stat_statements'
 
 ...

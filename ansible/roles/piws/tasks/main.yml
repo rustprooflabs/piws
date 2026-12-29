@@ -21,14 +21,14 @@
     - README.md
 
 
-- name: "Clone PostgreSQL Data Dictionary (pgdd) Repository."
-  git:
-    repo: "{{ repo_url_pgdd }}"
-    dest: "{{ repo_path_pgdd }}"
-    version: "{{ repo_branch_pgdd }}"
-    key_file: "{{ ssh_path }}/id_rsa"
-    accept_hostkey: yes
-    force: yes
+#- name: "Clone PostgreSQL Data Dictionary (pgdd) Repository."
+#  git:
+#    repo: "{{ repo_url_pgdd }}"
+#    dest: "{{ repo_path_pgdd }}"
+#    version: "{{ repo_branch_pgdd }}"
+#    key_file: "{{ ssh_path }}/id_rsa"
+#    accept_hostkey: yes
+#    force: yes
 
 
 - name: Create piws database
@@ -38,43 +38,50 @@
     template: template0
   become_user: postgres
 
-- name: Install pgdd extension
-  shell: "make install"
-  args:
-    chdir: "{{ repo_path_pgdd }}"
+#- name: Install pgdd extension
+#  shell: "make install"
+#  args:
+#    chdir: "{{ repo_path_pgdd }}"
 
 
-- name: "Create pgdd extension"
-  command: "psql -d {{ piws_db_name }} -c \" CREATE EXTENSION IF NOT EXISTS pgdd;  \" "
-  become_user: postgres
-  become: yes
+#- name: "Create pgdd extension"
+#  command: "psql -d {{ piws_db_name }} -c \" CREATE EXTENSION IF NOT EXISTS pgdd;  \" "
+#  become_user: postgres
+#  become: yes
 
 
 - name: Create piws Database user
-  postgresql_user:
-    db: "{{ piws_db_name }}"
+  community.postgresql.postgresql_user:
+    login_db: "{{ piws_db_name }}"
     name: "{{ piws_db_user }}"
     password: "{{ piws_db_password }}"
-    priv: "ALL"
   become_user: postgres
 
-
-- name: "Allow {{ piws_db_user }} user USAGE dd schema"
-  command: "psql -d {{ piws_db_name }} -c \" GRANT USAGE ON SCHEMA dd TO {{ piws_db_user }};  \" "
+- name: Grant privileges on piws database to piws user
+  community.postgresql.postgresql_privs:
+    login_db: "{{ piws_db_name }}"
+    roles: "{{ piws_db_user }}"
+    type: database
+    privs: ALL
+    state: present
   become_user: postgres
-  become: yes
+
+#- name: "Allow {{ piws_db_user }} user USAGE dd schema"
+#  command: "psql -d {{ piws_db_name }} -c \" GRANT USAGE ON SCHEMA dd TO {{ piws_db_user }};  \" "
+#  become_user: postgres
+#  become: yes
 
 
-- name: "Allow {{ piws_db_user }} user full permissions on tables in dd schema"
-  command: "psql -d {{ piws_db_name }} -c \" GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA dd TO {{ piws_db_user }};  \" "
-  become_user: postgres
-  become: yes
+#- name: "Allow {{ piws_db_user }} user full permissions on tables in dd schema"
+#  command: "psql -d {{ piws_db_name }} -c \" GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA dd TO {{ piws_db_user }};  \" "
+#  become_user: postgres
+#  become: yes
 
 
-- name: "Allow {{ piws_db_user }} user access to sequences in dd schema"
-  command: "psql -d {{ piws_db_name }} -c \" GRANT USAGE ON ALL SEQUENCES IN SCHEMA dd TO {{ piws_db_user }};  \" "
-  become_user: postgres
-  become: yes
+#- name: "Allow {{ piws_db_user }} user access to sequences in dd schema"
+#  command: "psql -d {{ piws_db_name }} -c \" GRANT USAGE ON ALL SEQUENCES IN SCHEMA dd TO {{ piws_db_user }};  \" "
+#  become_user: postgres
+#  become: yes
 
 
 # Note:  Added PGOPTIONS.... before sqitch command to fix issue with delta 004 that cropped up today RE non-fully qualified schemas...
@@ -91,20 +98,29 @@
     chdir: "{{ repo_path }}/db"
 
 
-- name: Install virtualenv via pip
-  pip:
-    name: virtualenv
-    executable: pip
+# - name: Install virtualenv via pip
+#   pip:
+#     name: virtualenv
+#     executable: pip
 
 
-- name: "Setup {{ python_version }} venv for running the site from requirements file: {{ repo_path  }}/requirements.txt "
+# - name: "Setup {{ python_version }} venv for running the site from requirements file: {{ repo_path  }}/requirements.txt "
+#   pip:
+#     virtualenv: "{{ venv_path }}"
+#     virtualenv_python: "{{ python_version }}"
+#     requirements: "{{ repo_path }}/requirements.txt"
+#     state: present
+
+- name: Create Python virtual environment
+  command:
+    cmd: "{{ python_version }} -m venv {{ venv_path }}"
+    creates: "{{ venv_path }}/bin/python"
+
+- name: Install Python requirements
   pip:
-    virtualenv: "{{ venv_path }}"
-    virtualenv_python: "{{ python_version }}"
     requirements: "{{ repo_path }}/requirements.txt"
+    executable: "{{ venv_path }}/bin/pip"
     state: present
-
-
 
 - name: "Remove old piws/ directory"
   file:
@@ -124,10 +140,10 @@
 - name: "Set piws as owner to directory"
   file:
     path: "{{ venv_path }}/bin"
-    recurse: yes
+    state: directory
     owner: "piws"
     group: "piws"
-    mode: 0770
+    mode: 0755
 
 
 - name: Ensure log directory exists

@@ -10,23 +10,25 @@
 
 - name: Install basic Packages
   apt:
-    package: "{{ item }}"
+    package:
+      ['git',
+       'nano',
+       'postgresql-client-common',
+       'postgresql-client',
+       'htop',
+       'python3-psycopg2',
+       'libpq-dev',
+       'python3-dev',
+       'python3-debian',
+       'python3-pip',
+       'python3-venv',
+       'python3.13-venv',
+       'iotop',
+       'ufw'
+       ]
     state: present
     update_cache: yes
     cache_valid_time: 3600
-  with_items:
-    - git
-    - nano
-    - postgresql-client-common
-    - postgresql-client
-    - htop
-    - python-psycopg2
-    - python3-psycopg2
-    - libpq-dev
-    - python3-dev
-    - iotop
-    - ufw
-    - policykit-1
 
 
 - name: Clean out files to save space on small devices
@@ -56,7 +58,7 @@
     hour: 5
     job: "/sbin/shutdown -r now"
     state: present
-  when: pi_reboot
+  when: pi_reboot | bool
 
 
 - name: Set crontab to NOT reboot Pi once a day
@@ -66,7 +68,7 @@
     hour: 5
     job: "/sbin/shutdown -r now"
     state: absent
-  when: not pi_reboot
+  when: not (pi_reboot | bool)
 
 
 ...

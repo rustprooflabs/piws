@@ -1,18 +1,33 @@
 ---
 
+- name: Add PostgreSQL Apt repository
+  deb822_repository:
+    name: postgresql
+    types: deb
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: "{{ ansible_distribution_release }}-pgdg"
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    state: present
+
+- name: Update package cache
+  apt:
+    update_cache: yes
+
 
 - name: "Install PostgreSQL {{ pg_version }} packages"
   apt:
-    package: "{{ item }}"
+    package:
+      [
+        'postgresql-{{ pg_version }}',
+        'sqitch',
+        'postgresql-server-dev-{{ pg_version }}',
+        'make'
+      ]
     state: present
     update_cache: yes
     cache_valid_time: 3600
-  with_items:
-    - "postgresql-{{ pg_version }}"
-    - python-psycopg2
-    - sqitch
-    - postgresql-server-dev-{{ pg_version }}
-    - make
+
 
 - name: Copy postgres.conf template
   template:
@@ -33,8 +48,5 @@
     mode: 0640
   notify:
     - Restart PostgreSQL
-
-
-
 
 ...

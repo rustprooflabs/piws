@@ -1,0 +1,11 @@
+[piws]
+piws2026.lan
+
+
+[piws:vars]
+ssh_path=/root/.ssh
+repo_branch=dev
+ansible_user=root
+ansible_become=true
+AllowUsers=root {{ piws_admin_user }}
+pi_reboot=false
