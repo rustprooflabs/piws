@@ -17,20 +17,10 @@
 # The default values of these variables are driven from the -D command-line
 # option or PGDATA environment variable, represented here as ConfigDir.
 
-{% if pg_data_directory == 'default' %}
 data_directory = '/var/lib/postgresql/{{ pg_version }}/main'
-{% else %}
-data_directory = '{{ pg_data_directory }}'
-{% endif %}
-
-hba_file = '/etc/postgresql/{{ pg_version }}/main/pg_hba.conf'	# host-based authentication file
-					# (change requires restart)
-ident_file = '/etc/postgresql/{{ pg_version }}/main/pg_ident.conf'	# ident configuration file
-					# (change requires restart)
-
-# If external_pid_file is not explicitly set, no extra PID file is written.
-external_pid_file = '/var/run/postgresql/{{ pg_version }}-main.pid'			# write an extra PID file
-					# (change requires restart)
+hba_file = '/etc/postgresql/{{ pg_version }}/main/pg_hba.conf'
+ident_file = '/etc/postgresql/{{ pg_version }}/main/pg_ident.conf'
+external_pid_file = '/var/run/postgresql/{{ pg_version }}-main.pid'
 
 
 #------------------------------------------------------------------------------
@@ -40,14 +30,8 @@ external_pid_file = '/var/run/postgresql/{{ pg_version }}-main.pid'			# write an
 # - Connection Settings -
 
 listen_addresses = '*'
-#listen_addresses = 'localhost'		# what IP address(es) to listen on;
-					# comma-separated list of addresses;
-					# defaults to 'localhost'; use '*' for all
-					# (change requires restart)
 port = {{ pg_port }}
-#port = 5432				# (change requires restart)
-max_connections = {{ pg_max_connections }}			# (change requires restart)
-
+max_connections = {{ pg_max_connections }}
 
 
 # - SSL -
@@ -66,33 +50,13 @@ ssl_min_protocol_version = 'TLSv1.2'
 
 shared_buffers = {{ pg_shared_buffers  }}
 
-work_mem = {{ pg_work_mem }}
-maintenance_work_mem = {{ pg_maintenance_work_mem }}
-autovacuum_work_mem = {{ pg_autovacuum_work_mem }}
-
-dynamic_shared_memory_type = posix	# the default is the first option
-					# supported by the operating system:
-					#   posix
-					#   sysv
-					#   windows
-					#   mmap
-					# (change requires restart)
-
-# - Asynchronous Behavior -
-
-max_worker_processes = {{ pg_max_worker_processes }}
-max_parallel_workers_per_gather = {{ pg_max_parallel_workers_per_gather }}
-
 #------------------------------------------------------------------------------
 # WRITE-AHEAD LOG
 #------------------------------------------------------------------------------
 
 # - Settings -
 
-
 wal_level = {{ pg_wal_level }}
-#wal_level = replica			# minimal, replica, or logical
-					# (change requires restart)
 
 # - Checkpoints -
 
@@ -102,18 +66,6 @@ min_wal_size = {{ pg_min_wal_size }}
 checkpoint_completion_target = {{ pg_checkpoint_completion_target }}
 
 summarize_wal = {{ pg_summarize_wal }}
-
-# - Archiving -
-
-archive_mode = {{ pg_archive_mode }}
-
-{% if pg_archive_mode == 'on' %}
-archive_command = 'pgbackrest --stanza={{ pg_backrest_stanza_name }} archive-push %p'
-
-{% else %}
-
-archive_command = ''       
-{% endif %}
 
 
 #------------------------------------------------------------------------------
@@ -137,11 +89,7 @@ hot_standby = {{ pg_hot_standby }}
 # QUERY TUNING
 #------------------------------------------------------------------------------
 
-
-# - Planner Cost Constants -
-
-random_page_cost = {{ pg_random_page_cost }}
-jit = {{ pg_jit }}
+jit = off
 
 
 #------------------------------------------------------------------------------
@@ -152,8 +100,6 @@ jit = {{ pg_jit }}
 # - What to Log -
 
 log_checkpoints = {{ pg_log_checkpoints }}
-log_autovacuum_min_duration = {{ pg_log_autovacuum_min_duration }}
-
 log_connections = {{ pg_log_connections }}
 log_disconnections = {{ pg_log_disconnections }}
 log_duration = {{ pg_log_duration }}
@@ -177,7 +123,6 @@ log_timezone = 'Etc/UTC'
 #------------------------------------------------------------------------------
 
 cluster_name = '{{ pg_version }}/main'
-					# (change requires restart)
 
 #------------------------------------------------------------------------------
 # STATISTICS
@@ -223,23 +168,3 @@ default_text_search_config = 'pg_catalog.english'
 
 # - Shared Library Preloading -
 shared_preload_libraries = '{{ pg_shared_preload_libraries }}'
-
-
-#------------------------------------------------------------------------------
-# CONFIG FILE INCLUDES
-#------------------------------------------------------------------------------
-
-# These options allow settings to be loaded from files other than the
-# default postgresql.conf.  Note that these are directives, not variable
-# assignments, so they can usefully be given more than once.
-
-include_dir = 'conf.d'			# include files ending in '.conf' from
-					# a directory, e.g., 'conf.d'
-
-
-#------------------------------------------------------------------------------
-# CUSTOMIZED OPTIONS
-#------------------------------------------------------------------------------
-
-# Add settings for extensions here
-
