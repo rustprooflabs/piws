@@ -3,3 +3,4 @@
 %uri=https://github.com/rustprooflabs/piws
 
 001 2020-03-31T12:06:53Z Ryan Lambert <ryan@rustprooflabs.com> # Initial schema for v2 of the PiWS database deployment
+002 2026-12-29T20:31:24Z Ryan Lambert <ryan@rustprooflabs.com> # Improvements moving away from legacy API
