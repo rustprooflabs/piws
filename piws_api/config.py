@@ -1,4 +1,5 @@
-"""" Configuration for Pi Weather Station (PiWS) service to send quarterhour data
+""""DEPRECATED module!
+Configuration for Pi Weather Station (PiWS) service to send quarterhour data
 to API.
 """
 import os

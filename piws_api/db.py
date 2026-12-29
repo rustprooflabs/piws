@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-""" Database helper module to make interactions with psycopg2 easier. """
+"""DEPRECATED module!
+
+Database helper module to make interactions with psycopg2 easier. """
 import psycopg
 from piws_api import config
 
