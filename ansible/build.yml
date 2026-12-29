@@ -8,7 +8,6 @@
     - wifi
     - postgresql_server
     - sqitch
-    - pip
     - piws
     - piws_api
 
