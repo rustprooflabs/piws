@@ -108,12 +108,12 @@ summarize_wal = {{ pg_summarize_wal }}
 archive_mode = {{ pg_archive_mode }}
 
 {% if pg_archive_mode == 'on' %}
-archive_command = 'pgbackrest --stanza={{ pg_backrest_stanza_name }%archive-push %p'
+archive_command = 'pgbackrest --stanza={{ pg_backrest_stanza_name }} archive-push %p'
 
 {% else %}
 
 archive_command = ''       
-{% endif %}    
+{% endif %}
 
 
 #------------------------------------------------------------------------------
