@@ -101,9 +101,6 @@ coverage run -m unittest tests/*.py
 
 ```
 
-## Licensing
-
-MIT
 
 
 ## Contribution guidelines

@@ -2,9 +2,13 @@
 """
 import os
 import logging
+import socket
+from urllib.parse import quote
+from pathlib import Path
 
-CURR_PATH = os.path.abspath(os.path.dirname(__file__))
-PROJECT_BASE_PATH = os.path.abspath(os.path.join(CURR_PATH, os.pardir))
+
+CURR_PATH = Path(__file__).resolve().parent
+PROJECT_BASE_PATH = CURR_PATH.parent
 
 try:
     APP_LOG_LEVEL = os.environ['APP_LOG_LEVEL']
@@ -19,7 +23,7 @@ LOG_PATH = '/var/log/piws/piws.log'
 try:
     HANDLER = logging.FileHandler(filename=LOG_PATH, mode='a+')
 except FileNotFoundError:
-    print('WARNING!  LOG_PATH (%s) not found.  Defaulting to local path.')
+    print(f'WARNING!  LOG_PATH ({LOG_PATH}) not found.  Falling back to local path.')
     LOG_PATH = './piws.log'
     HANDLER = logging.FileHandler(filename=LOG_PATH, mode='a+')
 
@@ -51,7 +55,9 @@ except KeyError:
     msg = 'DB Port not set.  Defaulting to 5432'
     LOGGER.debug(msg)
 
-APP_NAME = 'PiWS'
+
+hostname = socket.gethostname()
+APP_NAME = quote(f'piws-{hostname}')
 
 def get_db_string():
     """ Builds the database connection string based on set parameters."""

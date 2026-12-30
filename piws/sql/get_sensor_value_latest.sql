@@ -1,0 +1,3 @@
+SELECT name, sensor_value_avg_2min
+FROM observation_timeframe_aggregates
+;

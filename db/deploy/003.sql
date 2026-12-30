@@ -3,8 +3,13 @@
 BEGIN;
 
 CREATE VIEW piws.observation_timeframe_aggregates AS
-SELECT sensor_model_name, node_unique_id, value_type_name, value_unit_name
-		, AVG(sensor_value) AS sensor_value_avg_overall
+SELECT sensor_model_name, node_unique_id
+		, lower(value_type_name) AS device_class
+		, sensor_model_name || COALESCE(' - ' || node_unique_id, '') AS name
+		, CASE WHEN value_unit_name = 'C' THEN '°C'
+				ELSE value_unit_name
+				END AS unit_of_measurement
+		, 'measurement' AS state_class
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '2 minutes'::INTERVAL
 			)
