@@ -4,20 +4,25 @@ import json
 import time
 import re
 import paho.mqtt.client as mqtt
+from paho.mqtt.properties import Properties
+from paho.mqtt.reasoncodes import ReasonCode
+from typing import Any
+
 
 from piws import config, db
 
 
 LOGGER = config.LOGGER
-
 SQL_PATH = config.CURR_PATH / 'sql'
+HA_STATUS_TOPIC = 'homeassistant/status'
+
 
 def sanitize_id(value: str) -> str:
     """Sanitizes device and sensor names to use as MQTT identifiers"""
     return re.sub(r'[^a-z0-9_]+', '_', value.lower()).strip('_')
 
 
-def get_sensors() -> dict[str, str]:
+def get_sensors() -> dict[str, dict]:
     """Queries database for sensors that have data in the reporting timeframe.
     """
     sql_file = SQL_PATH / 'get_sensors.sql'
@@ -125,11 +130,19 @@ class PiWSMQTT:
         )
         self.client.loop_start()
 
-    def disconnect(self):
-        self.client.disconnect()
-        self.client.loop_stop()
+    def _on_connect(
+            self
+            , client: mqtt.Client
+            , _userdata: Any
+            , _flags: mqtt.ConnectFlags
+            , reason_code: ReasonCode
+            , _properties: Properties | None
+        ):
+        """Callback method for the broker's connection response.
 
-    def _on_connect(self, client, userdata, flags, reason_code, properties):
+        On success, subscribes to Home Assistant status messages, publishes
+        discovery configs, and marks the device online. On failure, logs the reason.
+        """
         if reason_code.is_failure:
             LOGGER.error('MQTT connection failed: %s', reason_code)
             return
@@ -137,14 +150,23 @@ class PiWSMQTT:
         LOGGER.info('Connected to MQTT broker')
 
         # Subscribe for Home Assistant restart notifications.
-        client.subscribe('homeassistant/status')
+        client.subscribe(HA_STATUS_TOPIC)
 
         self._publish_discovery()
         self._publish_availability('online')
 
     def _on_disconnect(
-        self, client, userdata, disconnect_flags, reason_code, properties
+        self
+        , _client: mqtt.Client
+        , _userdata: Any
+        , _disconnect_flags: mqtt.DisconnectFlags
+        , reason_code: ReasonCode
+        , _properties: Properties | None
     ):
+        """Callback method for the broker's disconnect response.
+
+        Logs the disconnection with the reason code.
+        """
         LOGGER.warning('Disconnected from MQTT broker: %s', reason_code)
 
     def _publish_availability(self, status):
@@ -163,11 +185,11 @@ class PiWSMQTT:
             'model': 'PiWS',
         }
 
-        for key, config in self.sensors.items():
+        for key, config_detail in self.sensors.items():
             sensor_id = sanitize_id(key)
-            for aggregate_id, aggregate_name in config['aggregates'].items():
+            for aggregate_id, aggregate_name in config_detail['aggregates'].items():
                 payload = {
-                    'name': f"{config['name']} {aggregate_name}",
+                    'name': f"{config_detail['name']} {aggregate_name}",
                     'unique_id': f'{self.device_id}_{sensor_id}_{aggregate_id}',
                     'state_topic': self.state_topic,
                     'value_template': (
@@ -184,8 +206,8 @@ class PiWSMQTT:
                     'unit_of_measurement',
                     'icon',
                 ):
-                    if attribute in config:
-                        payload[attribute] = config[attribute]
+                    if attribute in config_detail:
+                        payload[attribute] = config_detail[attribute]
 
                 topic = (
                     f'{self.discovery_prefix}/sensor/'
@@ -217,33 +239,45 @@ class PiWSMQTT:
         )
 
     def _on_message(self, client, userdata, message):
-        if message.topic == 'homeassistant/status':
+        if message.topic == HA_STATUS_TOPIC:
             if message.payload.decode() == 'online':
                 LOGGER.info('Home Assistant restarted; publishing discovery')
                 self._publish_discovery()
 
 
-SENSORS = get_sensors()
-
 def run():
-    print(f'Creating connection to MQTT with name {config.APP_NAME}')
-    ha_conn = PiWSMQTT(
-        host='homeassistant.lan',
-        username='bob',
-        password='dole',
+    """Entry to point run the PiWS MQTT service.
+    """
+    msg = f'Creating connection to MQTT with name {config.APP_NAME}'
+    print(msg)
+    LOGGER.info(msg)
+
+    if config.MQTT_USERNAME == '':
+        msg = 'MQTT connection details are not properly defined. '
+        msg += 'Ensure the env vars MQTT_HOST, MQTT_USERNAME, MQTT_PASSWORD '
+        msg += ' are set.'
+        LOGGER.error(msg)
+        raise ValueError(msg)
+
+    sensors = get_sensors()
+
+    mqtt_conn = PiWSMQTT(
+        host=config.MQTT_HOST,
+        username=config.MQTT_USERNAME,
+        password=config.MQTT_PASSWORD,
         device_id=config.APP_NAME,
         device_name=config.APP_NAME,
-        sensors=SENSORS,
+        sensors=sensors,
     )
 
-    ha_conn.connect()
+    mqtt_conn.connect()
     sleep_s = 60
 
     while True:
-        print('Connected:', ha_conn.client.is_connected())
+        print('Connected:', mqtt_conn.client.is_connected())
         print('Publishing observation...')
 
         sensor_values = get_sensor_values()
         print(f'sensor values being published: {sensor_values}')
-        ha_conn.publish(sensor_values)
+        mqtt_conn.publish(sensor_values)
         time.sleep(sleep_s)

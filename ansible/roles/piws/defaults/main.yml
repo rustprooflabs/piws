@@ -17,4 +17,5 @@ repo_path_pgdd: /srv/pgdd
 
 piws_db_password: SecurePassword
 
+piws_mqtt_host: homeassistant.lan
 ...

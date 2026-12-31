@@ -78,3 +78,12 @@ except KeyError:
     SCB_CONFIGURATION = 'expanded'
     LOGGER.info('Sensor control board defaulting to expanded configuration.  Set env var PIWS_SCB_CONFIGURATION to "standard" to override.')
 
+try:
+    MQTT_HOST=os.environ['MQTT_HOST']
+    MQTT_USERNAME=os.environ['MQTT_USERNAME']
+    MQTT_PASSWORD=os.environ['MQTT_PASSWORD']
+except KeyError:
+    MQTT_HOST='localhost'
+    MQTT_USERNAME=''
+    MQTT_PASSWORD=''
+    LOGGER.warning('MQTT config details unavailable. MQTT service will be unavailable')

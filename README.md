@@ -59,6 +59,9 @@ export DB_NAME=piws
 export DB_PW=SecurePassword
 export APP_LOG_LEVEL=DEBUG
 
+export MQTT_HOST=homeassistant.lan
+export MQTT_USERNAME=piws
+export MQTT_PASSWORD=SecurePassword2
 # Options expanded/standard.  Default is expanded
 #export PIWS_SCB_CONFIGURATION=expanded
 
