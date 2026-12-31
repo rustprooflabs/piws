@@ -1,7 +1,6 @@
 """PiWS MQTT interface.
 """
 import json
-import logging
 import time
 import re
 import paho.mqtt.client as mqtt
@@ -24,23 +23,49 @@ def get_sensors() -> dict[str, str]:
     sql_file = SQL_PATH / 'get_sensors.sql'
     results = db.sel_multi(query=sql_file)
 
-    sensors_dict = {sensor['name']: sensor for sensor in results}
+    sensors_dict = {}
+
+    for sensor in results:
+        # Add the aggregates columns for different aggregations returned.
+        sensor['aggregates'] = {
+            'current': 'Current',
+            'avg_15m': '15 Minute Average',
+            'avg_1h': '1 Hour Average',
+            'avg_3h': '3 Hour Average',
+            'avg_12h': '12 Hour Average',
+            'avg_24h': '24 Hour Average'
+        }
+
+        sensors_dict[sensor['name']] = sensor
+
     return sensors_dict
 
 def get_sensor_values():
     sql_file = SQL_PATH / 'get_sensor_value_latest.sql'
     results = db.sel_multi(query=sql_file)
     sensor_values = {}
+
     for sensor in results:
         key = sensor['name']
-        value_raw = sensor['sensor_value_avg_2min']
-        try:
-            value = float(value_raw)
-        except TypeError:
-            print(f'Value {value_raw} for key {key} cannot be converted to float. Try to pass whatever it is...')
-            value = value_raw
+        values = {}
 
-        sensor_values[key] = value
+        for aggregate, value_raw in sensor.items():
+            # NOTE: Need to expand this to a list if more non-value columns come from the query.
+            if aggregate == 'name':
+                continue
+
+            try:
+                value = float(value_raw)
+            except (TypeError, ValueError):
+                print(
+                    f'Value {value_raw} for {key}/{aggregate} '
+                    'cannot be converted to float. Passing original value.'
+                )
+                value = value_raw
+
+            values[aggregate] = value
+
+        sensor_values[key] = values
 
     return sensor_values
 
@@ -140,38 +165,42 @@ class PiWSMQTT:
 
         for key, config in self.sensors.items():
             sensor_id = sanitize_id(key)
-            payload = {
-                'name': config['name'],
-                'unique_id': f'{self.device_id}_{sensor_id}',
-                'state_topic': self.state_topic,
-                'value_template': f"{{{{ value_json['{key}'] }}}}",
-                'availability_topic': self.availability_topic,
-                'device': device,
-            }
+            for aggregate_id, aggregate_name in config['aggregates'].items():
+                payload = {
+                    'name': f"{config['name']} {aggregate_name}",
+                    'unique_id': f'{self.device_id}_{sensor_id}_{aggregate_id}',
+                    'state_topic': self.state_topic,
+                    'value_template': (
+                        f"{{{{ value_json['{key}']['{aggregate_id}'] }}}}"
+                    ),
+                    'availability_topic': self.availability_topic,
+                    'device': device,
+                }
 
-            # Optional Home Assistant sensor attributes.
-            for attribute in (
-                'device_class',
-                'state_class',
-                'unit_of_measurement',
-                'icon',
-            ):
-                if attribute in config:
-                    payload[attribute] = config[attribute]
+                # Optional Home Assistant sensor attributes.
+                for attribute in (
+                    'device_class',
+                    'state_class',
+                    'unit_of_measurement',
+                    'icon',
+                ):
+                    if attribute in config:
+                        payload[attribute] = config[attribute]
 
-            topic = (
-                f'{self.discovery_prefix}/sensor/'
-                f'{self.device_id}/{sensor_id}/config'
-            )
+                topic = (
+                    f'{self.discovery_prefix}/sensor/'
+                    f'{self.device_id}/{sensor_id}_{aggregate_id}/config'
+                )
 
-            result = self.client.publish(
-                topic,
-                payload=json.dumps(payload),
-                qos=1,
-                retain=True,
-            )
+                result = self.client.publish(
+                    topic,
+                    payload=json.dumps(payload),
+                    qos=1,
+                    retain=True,
+                )
 
-            print(f'Publishing discovery: topic={topic} rc={result.rc}')
+                print(f'Publishing discovery: topic={topic} rc={result.rc}')
+
 
     def publish(self, readings):
         """Publish a dictionary of sensor readings."""
@@ -208,12 +237,13 @@ def run():
     )
 
     ha_conn.connect()
+    sleep_s = 60
+
     while True:
-        time.sleep(3)
         print('Connected:', ha_conn.client.is_connected())
         print('Publishing observation...')
 
         sensor_values = get_sensor_values()
         print(f'sensor values being published: {sensor_values}')
         ha_conn.publish(sensor_values)
-
+        time.sleep(sleep_s)

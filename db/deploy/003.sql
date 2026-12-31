@@ -2,6 +2,9 @@
 
 BEGIN;
 
+-- Change to piws.vobservation broke this function.
+DROP FUNCTION piws.api_json();
+
 CREATE VIEW piws.observation_timeframe_aggregates AS
 SELECT sensor_model_name, node_unique_id
 		, lower(value_type_name) AS device_class
@@ -33,35 +36,35 @@ SELECT sensor_model_name, node_unique_id
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '1 hour'::INTERVAL
 			)
-				AS sensor_value_avg1hr
+				AS sensor_value_avg_1hr
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '3 hours'::INTERVAL
 			)
-				AS sensor_value_avg3hr
+				AS sensor_value_avg_3hr
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '6 hours'::INTERVAL
 			)
-				AS sensor_value_avg6hr
+				AS sensor_value_avg_6hr
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '12 hours'::INTERVAL
 			)
-				AS sensor_value_avg12hr
+				AS sensor_value_avg_12hr
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '24 hours'::INTERVAL
 			)
-				AS sensor_value_avg24hr
+				AS sensor_value_avg_24hr
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '2 days'::INTERVAL
 			)
-				AS sensor_value_avg2d
+				AS sensor_value_avg_2d
 		, AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '3 days'::INTERVAL
 			)
-				AS sensor_value_avg3d
+				AS sensor_value_avg_3d
 , AVG(sensor_value) FILTER (
 			WHERE observe_date >= NOW() - '7 days'::INTERVAL
 			)
-				AS sensor_value_avg7d
+				AS sensor_value_avg_7d
 		, MIN(o.observe_date) AS observe_date_min
 		, MAX(o.observe_date) AS observe_date_max
 		, COUNT(*) AS observation_count

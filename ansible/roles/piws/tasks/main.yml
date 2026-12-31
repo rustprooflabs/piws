@@ -16,6 +16,7 @@
     - piws/
     - db/
     - run_station.py
+    - run_mqtt.py
     - requirements.txt
     - LICENSE
     - README.md
@@ -160,6 +161,7 @@
   with_items:
    - "run_station.py"
    - "piws/"
+   - "run_mqtt.py"
   args:
     chdir: "{{ repo_path }}"
 
@@ -199,6 +201,14 @@
     group: piws
     mode: 0775
 
+- name: "Setup Service (systemd) for piws_mqtt"
+  template:
+    src: piws_mqtt.service.j2
+    dest: "/etc/systemd/system/piws_mqtt.service"
+    owner: piws
+    group: piws
+    mode: 0775
+
 
 - name: Setup EnvironmentFile for service and its secrets.
   template:
@@ -209,10 +219,15 @@
     mode: 0440
 
 
-- name: Enable service (systemctl)
+- name: Enable piws service (systemctl)
   command: "systemctl enable piws"
   notify:
     - "Restart PiWS service"
+
+- name: Enable piws_mqtt service (systemctl)
+  command: "systemctl enable piws_mqtt"
+  notify:
+    - "Restart PiWS MQTT service"
 
 
 
