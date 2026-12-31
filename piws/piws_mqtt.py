@@ -1,4 +1,4 @@
-"""PiWS MQTT interface.
+"""MQTT interface for PiWS data.
 """
 import json
 import time

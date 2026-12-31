@@ -4,5 +4,6 @@ SELECT name
     , sensor_value_avg_1hr AS avg_1h
     , sensor_value_avg_3hr AS avg_3h
     , sensor_value_avg_12hr AS avg_12h
+    , sensor_value_avg_24hr AS avg_24h
 FROM observation_timeframe_aggregates
 ;
