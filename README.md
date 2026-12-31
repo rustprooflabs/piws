@@ -5,8 +5,8 @@ and other sensor related observations,
 and aggregate them to once-per-minute observations.  This project includes
 firmware for the ATMega328 chip to read data from the sensors,
 a Python service to run on a Raspberry Pi to read the serial data from the ATMega chip,
-and a PostgreSQL database to store the raw observations.  An optional service
-to send data to the sensor data API
+and a PostgreSQL database to store the raw observations.  An additional service
+is available to send data to an MQTT service intended for use in Home Assistant.
 
 Ansible is used to setup the Raspberry Pi and install the
 PiWS services.
@@ -18,15 +18,17 @@ PiWS services.
 * Git
 * Arudino Temperature Control Library (Dallas Temperature)
 * DHT library
-* PostgreSQL 9.5 + ( Will bump to 11 when IDENTITY columns introduced)
+* PostgreSQL 19
 * Python
 * [PostgreSQL Data Dictionary (pgdd)](https://github.com/rustprooflabs/pgdd)
 
 
-### Will you support older version of PostgreSQL than 9.5?
+### Will you support older version of PostgreSQL?
 
-No.  The data loading code uses `ON CONFLICT` and requires PostgreSQL 9.5 or
-later.
+Not explicitly.  Development is now targeted at Postgres 19.
+This project likely works with
+all currently supported versions of Postgres but support of those versions
+is not explicitly tested/supported. 
 
 ## Setting Up
 
@@ -61,21 +63,9 @@ export APP_LOG_LEVEL=DEBUG
 #export PIWS_SCB_CONFIGURATION=expanded
 
 python run_station.py
-
 ```
 
-```bash
-source ~/venv/piws/bin/activate
-export DB_HOST=127.0.0.1
-export DB_USER=piws
-export DB_NAME=piws
-export DB_PW=SecurePassword
-export API_HOST=http://127.0.0.1:5000
-export TYG_API_KEY=YourAPIKeyHere
-export TYG_SENSOR_ID=0
 
-python send_to_api.py
-```
 
 #### Env Var for Expanded SCB
 
