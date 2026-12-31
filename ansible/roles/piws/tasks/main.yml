@@ -16,19 +16,11 @@
     - piws/
     - db/
     - run_station.py
+    - run_mqtt.py
     - requirements.txt
     - LICENSE
     - README.md
 
-
-#- name: "Clone PostgreSQL Data Dictionary (pgdd) Repository."
-#  git:
-#    repo: "{{ repo_url_pgdd }}"
-#    dest: "{{ repo_path_pgdd }}"
-#    version: "{{ repo_branch_pgdd }}"
-#    key_file: "{{ ssh_path }}/id_rsa"
-#    accept_hostkey: yes
-#    force: yes
 
 
 - name: Create piws database
@@ -38,16 +30,41 @@
     template: template0
   become_user: postgres
 
-#- name: Install pgdd extension
-#  shell: "make install"
-#  args:
-#    chdir: "{{ repo_path_pgdd }}"
 
+# FIXME:  Need to build AMD installers of these projects to include here.
 
-#- name: "Create pgdd extension"
-#  command: "psql -d {{ piws_db_name }} -c \" CREATE EXTENSION IF NOT EXISTS pgdd;  \" "
-#  become_user: postgres
-#  become: yes
+# - name: Download pgdd package
+#   ansible.builtin.get_url:
+#     url: https://github.com/rustprooflabs/pgdd/releases/download/0.6.1/pgdd_0.6.1_postgis_pg19_amd64.deb
+#     dest: /tmp/pgdd_0.6.1_postgis_pg19_amd64.deb
+#     mode: '0644'
+
+# - name: Install pgdd
+#   ansible.builtin.apt:
+#     deb: /tmp/pgdd_0.6.1_postgis_pg19_amd64.deb
+#     state: present
+
+# - name: Remove pgdd package file
+#   ansible.builtin.file:
+#     path: /tmp/pgdd_0.6.1_postgis_pg19_amd64.deb
+#     state: absent
+
+# - name: Download convert package
+#   ansible.builtin.get_url:
+#     url: https://github.com/rustprooflabs/convert/releases/download/0.1.0/convert_0.1.0_postgis_pg19_amd64.deb
+#     dest: /tmp/convert_0.1.0_postgis_pg19_amd64.deb
+#     mode: '0644'
+
+# - name: Install convert
+#   ansible.builtin.apt:
+#     deb: /tmp/convert_0.1.0_postgis_pg19_amd64.deb
+#     state: present
+
+# - name: Remove convert package file
+#   ansible.builtin.file:
+#     path: /tmp/convert_0.1.0_postgis_pg19_amd64.deb
+#     state: absent
+
 
 
 - name: Create piws Database user
@@ -116,11 +133,22 @@
     cmd: "{{ python_version }} -m venv {{ venv_path }}"
     creates: "{{ venv_path }}/bin/python"
 
+- name: Ensure pip is installed in virtual environment
+  command:
+    cmd: "{{ venv_path }}/bin/python -m ensurepip --upgrade"
+    creates: "{{ venv_path }}/bin/pip"
+
+# - name: Install Python requirements
+#   pip:
+#     requirements: "{{ repo_path }}/requirements.txt"
+#     executable: "{{ venv_path }}/bin/pip"
+#     state: present
 - name: Install Python requirements
-  pip:
-    requirements: "{{ repo_path }}/requirements.txt"
-    executable: "{{ venv_path }}/bin/pip"
-    state: present
+  command:
+    cmd: "{{ venv_path }}/bin/python -m pip install -r {{ repo_path }}/requirements.txt"
+  register: pip_install
+  changed_when: "'Successfully installed' in pip_install.stdout"
+  
 
 - name: "Remove old piws/ directory"
   file:
@@ -133,6 +161,7 @@
   with_items:
    - "run_station.py"
    - "piws/"
+   - "run_mqtt.py"
   args:
     chdir: "{{ repo_path }}"
 
@@ -172,6 +201,14 @@
     group: piws
     mode: 0775
 
+- name: "Setup Service (systemd) for piws_mqtt"
+  template:
+    src: piws_mqtt.service.j2
+    dest: "/etc/systemd/system/piws_mqtt.service"
+    owner: piws
+    group: piws
+    mode: 0775
+
 
 - name: Setup EnvironmentFile for service and its secrets.
   template:
@@ -182,10 +219,15 @@
     mode: 0440
 
 
-- name: Enable service (systemctl)
+- name: Enable piws service (systemctl)
   command: "systemctl enable piws"
   notify:
     - "Restart PiWS service"
+
+- name: Enable piws_mqtt service (systemctl)
+  command: "systemctl enable piws_mqtt"
+  notify:
+    - "Restart PiWS MQTT service"
 
 
 

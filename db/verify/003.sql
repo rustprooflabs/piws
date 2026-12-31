@@ -1,4 +1,4 @@
--- Verify piws:002 on pg
+-- Verify PiWS:003 on pg
 
 BEGIN;
 

@@ -3,3 +3,6 @@ piws/__pycache__/
 *.pyc
 coverage.xml
 *.log
+.vscode/
+**/.ipynb_checkpoints/**
+*.ipynb

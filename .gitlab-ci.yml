@@ -55,8 +55,8 @@ run_coverage:
     - source venv/bin/activate
     - python -V
     - coverage run -m unittest tests/*.py
-    - coverage report -m piws/*.py piws_api/*.py
-    - coverage xml --include="piws/*.py","piws_api/*.py" -o coverage.xml
+    - coverage report -m piws/*.py
+    - coverage xml --include="piws/*.py" -o coverage.xml
   artifacts:
     paths:
       - coverage.xml

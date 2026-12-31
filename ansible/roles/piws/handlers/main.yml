@@ -7,4 +7,10 @@
 
 
 
+- name: "Restart PiWS MQTT service"
+  service:
+    name: "piws_mqtt"
+    state: restarted
+
+
 ...
